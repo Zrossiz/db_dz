@@ -1,0 +1,104 @@
+BEGIN
+DROP INDEX
+INSERT 0 12000
+INSERT 0 96000
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+ANALYZE
+PREPARE
+                                                                                    QUERY PLAN                                                                                     
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1747.82..1747.86 rows=16 width=112) (actual time=7.756..7.757 rows=6 loops=1)
+   Sort Key: u.title, p.title, s.title
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=525
+   ->  Nested Loop Left Join  (cost=10.10..1747.50 rows=16 width=112) (actual time=0.020..7.751 rows=6 loops=1)
+         Join Filter: (p.id = s.profession_id)
+         Rows Removed by Join Filter: 10
+         Buffers: shared hit=525
+         ->  Nested Loop Left Join  (cost=10.10..1745.39 rows=16 width=97) (actual time=0.019..7.747 rows=6 loops=1)
+               Join Filter: (s.id = su.speciality_id)
+               Rows Removed by Join Filter: 20
+               Buffers: shared hit=524
+               ->  Nested Loop  (cost=10.10..1742.55 rows=16 width=66) (actual time=0.017..7.740 rows=6 loops=1)
+                     Buffers: shared hit=523
+                     ->  Seq Scan on region r  (cost=0.00..1.04 rows=1 width=31) (actual time=0.003..0.003 rows=1 loops=1)
+                           Filter: (id = 3)
+                           Rows Removed by Filter: 2
+                           Buffers: shared hit=1
+                     ->  Hash Right Join  (cost=10.10..1741.35 rows=16 width=43) (actual time=0.013..7.736 rows=6 loops=1)
+                           Hash Cond: (su.university_id = u.id)
+                           Buffers: shared hit=522
+                           ->  Seq Scan on speciality_universities su  (cost=0.00..1479.13 rows=96013 width=8) (actual time=0.002..3.333 rows=96013 loops=1)
+                                 Buffers: shared hit=519
+                           ->  Hash  (cost=10.08..10.08 rows=2 width=43) (actual time=0.006..0.007 rows=2 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=3
+                                 ->  Index Scan using university_region_id_title_key on university u  (cost=0.29..10.08 rows=2 width=43) (actual time=0.003..0.004 rows=2 loops=1)
+                                       Index Cond: (region_id = 3)
+                                       Buffers: shared hit=3
+               ->  Materialize  (cost=0.00..1.12 rows=8 width=39) (actual time=0.000..0.001 rows=4 loops=6)
+                     Buffers: shared hit=1
+                     ->  Seq Scan on speciality s  (cost=0.00..1.08 rows=8 width=39) (actual time=0.001..0.002 rows=8 loops=1)
+                           Buffers: shared hit=1
+         ->  Materialize  (cost=0.00..1.07 rows=5 width=23) (actual time=0.000..0.000 rows=2 loops=6)
+               Buffers: shared hit=1
+               ->  Seq Scan on profession p  (cost=0.00..1.05 rows=5 width=23) (actual time=0.001..0.001 rows=5 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=101
+ Planning Time: 0.468 ms
+ Execution Time: 7.778 ms
+(41 rows)
+
+CREATE INDEX
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=41.83..78.03 rows=16 width=112) (actual time=0.028..0.029 rows=6 loops=1)
+   Sort Key: u.title, p.title, s.title
+   Presorted Key: u.title
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+   Buffers: shared hit=20
+   ->  Nested Loop Left Join  (cost=5.88..77.34 rows=16 width=112) (actual time=0.017..0.023 rows=6 loops=1)
+         Buffers: shared hit=20
+         ->  Nested Loop  (cost=0.29..11.14 rows=2 width=66) (actual time=0.007..0.008 rows=2 loops=1)
+               Buffers: shared hit=4
+               ->  Index Scan using university_region_id_title_key on university u  (cost=0.29..10.08 rows=2 width=43) (actual time=0.003..0.003 rows=2 loops=1)
+                     Index Cond: (region_id = 3)
+                     Buffers: shared hit=3
+               ->  Materialize  (cost=0.00..1.04 rows=1 width=31) (actual time=0.002..0.002 rows=1 loops=2)
+                     Buffers: shared hit=1
+                     ->  Seq Scan on region r  (cost=0.00..1.04 rows=1 width=31) (actual time=0.003..0.003 rows=1 loops=1)
+                           Filter: (id = 3)
+                           Rows Removed by Filter: 2
+                           Buffers: shared hit=1
+         ->  Hash Left Join  (cost=5.60..35.82 rows=8 width=54) (actual time=0.005..0.007 rows=2 loops=2)
+               Hash Cond: (s.profession_id = p.id)
+               Buffers: shared hit=16
+               ->  Nested Loop Left Join  (cost=4.49..34.66 rows=8 width=39) (actual time=0.003..0.004 rows=2 loops=2)
+                     Buffers: shared hit=15
+                     ->  Bitmap Heap Scan on speciality_universities su  (cost=4.35..33.47 rows=8 width=8) (actual time=0.002..0.002 rows=2 loops=2)
+                           Recheck Cond: (university_id = u.id)
+                           Heap Blocks: exact=1
+                           Buffers: shared hit=5
+                           ->  Bitmap Index Scan on ix_offers_university_speciality  (cost=0.00..4.35 rows=8 width=0) (actual time=0.001..0.001 rows=2 loops=2)
+                                 Index Cond: (university_id = u.id)
+                                 Buffers: shared hit=4
+                     ->  Index Scan using speciality_pkey on speciality s  (cost=0.13..0.15 rows=1 width=39) (actual time=0.000..0.000 rows=1 loops=5)
+                           Index Cond: (id = su.speciality_id)
+                           Buffers: shared hit=10
+               ->  Hash  (cost=1.05..1.05 rows=5 width=23) (actual time=0.003..0.003 rows=5 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on profession p  (cost=0.00..1.05 rows=5 width=23) (actual time=0.001..0.001 rows=5 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=28 read=4
+ Planning Time: 0.353 ms
+ Execution Time: 0.048 ms
+(42 rows)
+
+DEALLOCATE
+ROLLBACK
